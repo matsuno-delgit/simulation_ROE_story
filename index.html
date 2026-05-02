@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>ROE改善デュポン分解シミュレーター（汎用テンプレート）</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI','Hiragino Kaku Gothic ProN','Yu Gothic',sans-serif;background:#f0f2f5;color:#1a1a2e;font-size:13px}
+.hd{background:linear-gradient(135deg,#1F3864,#2E5090);color:#fff;padding:18px 24px}
+.hd h1{font-size:20px}.hd p{font-size:12px;opacity:.85;margin-top:3px}
+.hd .unit-tag{display:inline-block;background:rgba(255,255,255,0.2);padding:2px 10px;border-radius:4px;margin-left:8px;font-size:11px}
+.ct{max-width:1600px;margin:0 auto;padding:14px}
+.row{display:grid;gap:14px;margin-bottom:14px}
+.r-2{grid-template-columns:1fr 1fr}.r-3{grid-template-columns:1fr 1fr 1fr}.r-4{grid-template-columns:repeat(4,1fr)}
+.card{background:#fff;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:14px}
+.card h2{font-size:14px;color:#1F3864;margin-bottom:10px;padding-bottom:6px;border-bottom:2px solid #D6E4F0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px}
+.card h2 .unit{font-size:11px;color:#666;font-weight:normal;margin-left:6px}
+.kpi{background:#f8f9fa;border-radius:6px;padding:10px;text-align:center;border-left:4px solid #2E5090}
+.kpi .v{font-size:18px;font-weight:700;color:#1F3864}
+.kpi .l{font-size:10px;color:#666;margin-top:2px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:#1F3864;color:#fff;padding:6px 4px;text-align:center;font-weight:500;font-size:11px}
+th.sub{background:#2E5090}
+td{padding:4px;text-align:right;border-bottom:1px solid #e8e8e8}
+td.lb{text-align:left;font-weight:600;background:#f8f9fa;white-space:nowrap;padding-left:8px}
+td.fy25{background:#FFF2CC}
+td input.cell-in{width:88px;border:1px solid #ddd;padding:3px 5px;text-align:right;font-size:11px;border-radius:3px;background:#FFF2CC}
+td input.cell-in:focus{border-color:#2E5090;outline:none;background:#FFF}
+td input.cell-in.base{background:#FFE699;font-weight:600}
+.cc{position:relative;height:280px;margin-top:8px}
+.cc-tall{height:340px}
+.btn{padding:6px 12px;border:1px solid #1F3864;background:#fff;color:#1F3864;border-radius:4px;cursor:pointer;font-size:12px;margin-right:6px;margin-bottom:4px;font-weight:500;display:inline-flex;align-items:center;gap:4px}
+.btn:hover{background:#1F3864;color:#fff}
+.btn.primary{background:#1F3864;color:#fff}
+.btn.primary:hover{background:#2E5090}
+.btn.custom{border-color:#7030A0;color:#7030A0;position:relative;padding-right:24px}
+.btn.custom:hover{background:#7030A0;color:#fff}
+.btn.custom .del{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:16px;height:16px;border-radius:50%;background:#C00000;color:#fff;font-size:10px;line-height:14px;text-align:center;cursor:pointer;display:none}
+.btn.custom:hover .del{display:block}
+.btn.save{background:#548235;color:#fff;border-color:#548235}
+.btn.save:hover{background:#3F6128}
+.btn.year-sel{padding:5px 11px;font-size:11px;margin-right:3px}
+.btn.year-sel.active{background:#1F3864;color:#fff}
+.warning-bar{background:#FCE4D6;border-left:4px solid #C00000;padding:8px 12px;margin-top:8px;font-size:12px;color:#7B1F1F;display:none;border-radius:4px}
+.warning-bar.show{display:block}
+.flex{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.legend{font-size:11px;color:#666;margin-bottom:8px}
+.dupont-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:8px}
+.dupont-card{background:#f8f9fa;border-radius:6px;padding:10px;text-align:center;border-top:4px solid #2E5090}
+.dupont-card.npm{border-top-color:#2E5090}
+.dupont-card.tat{border-top-color:#548235}
+.dupont-card.lev{border-top-color:#BF8F00}
+.dupont-card .lab{font-size:10px;color:#666}
+.dupont-card .val{font-size:22px;font-weight:700;margin:4px 0;color:#1F3864}
+.dupont-card .sub{font-size:10px;color:#999}
+.delta-pos{color:#548235;font-weight:600}
+.delta-neg{color:#C00000;font-weight:600}
+.note{font-size:11px;color:#666;margin-top:6px;line-height:1.5}
+.contrib-bar{display:flex;height:24px;border-radius:4px;overflow:hidden;margin-top:6px}
+.contrib-bar div{display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;font-weight:600}
+.unit-banner{background:#FFF2CC;border:1px solid #BF8F00;padding:6px 10px;border-radius:4px;font-size:11px;color:#7B5C00;margin-bottom:8px;font-weight:500}
+.preset-row{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px dashed #ccc}
+.preset-row .label{font-weight:600;font-size:12px;margin-right:4px;padding-top:6px}
+.year-tabs{display:flex;gap:0;background:#f8f9fa;border-radius:6px;padding:3px}
+.year-tabs .btn.year-sel{margin:0;border:none;background:transparent;border-radius:4px;padding:4px 11px}
+.year-tabs .btn.year-sel.active{background:#1F3864;color:#fff}
+.intro{background:#E2EFDA;border-left:4px solid #548235;padding:12px 16px;border-radius:4px;margin-bottom:14px;font-size:12px;line-height:1.6}
+.intro b{color:#1F3864}
+</style>
+</head>
+<body>
+
+<div class="hd">
+<h1>ROE改善デュポン分解シミュレーター<span class="unit-tag">汎用テンプレート — 単位：百万円</span></h1>
+<p>任意の上場企業のROE改善経路を、純利益率 × 総資産回転率 × 財務レバレッジ で年次What-If分析</p>
+</div>
+
+<div class="ct">
+
+<div class="intro">
+<b>使い方：</b>下表「FY実績」列の濃い黄色セルに対象企業の決算実績値を入力 → FY+1〜FY+5列に予測値を入力 → 自動で各種チャートとデュポン分解が表示されます。「マイプリセット」機能で複数シナリオの保存・呼出も可能です。
+</div>
+
+<div class="card">
+<h2>FY実績 ベースライン</h2>
+<div class="row r-4">
+<div class="kpi"><div class="v" id="kp-roe25">—</div><div class="l">ROE</div></div>
+<div class="kpi"><div class="v" id="kp-npm25">—</div><div class="l">純利益率</div></div>
+<div class="kpi"><div class="v" id="kp-tat25">—</div><div class="l">総資産回転率</div></div>
+<div class="kpi"><div class="v" id="kp-lev25">—</div><div class="l">財務レバレッジ</div></div>
+</div>
+</div>
+
+<div class="card">
+<h2><span>入力データ — 黄色セルに数値を入力（百万円）</span><span class="unit">※ 1単位=1百万円</span></h2>
+<div class="unit-banner">単位はすべて百万円です。例：1,000,000 = 1,000億円。1単位の調整 = 1百万円（1,000,000円）。</div>
+<div class="legend">FY実績列（濃い黄色）に対象企業の決算実績、FY+1〜FY+5列に予測値を入力 ／ 自己資本ロールフォワード = 前期末 + 純利益 − 配当総額 − 自己株取得</div>
+<div style="overflow-x:auto"><table id="inp-tbl"></table></div>
+<div class="warning-bar" id="warn-bar"></div>
+<div class="flex" style="margin-top:10px">
+<button class="btn" onclick="resetAll()">↻ すべてクリア</button>
+</div>
+<div class="preset-row">
+<span class="label">マイプリセット:</span>
+<div id="custom-presets" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+<button class="btn save" onclick="saveCurrentPreset()">＋ 現在の入力を保存</button>
+</div>
+</div>
+
+<div class="card">
+<h2>
+<span><span id="dp-year-label">FY+5</span> デュポン3要素分解（vs FY実績）</span>
+<span class="year-tabs" id="dp-year-tabs">
+<button class="btn year-sel" data-yr="1" onclick="selectDPYear(1)">FY+1</button>
+<button class="btn year-sel" data-yr="2" onclick="selectDPYear(2)">FY+2</button>
+<button class="btn year-sel" data-yr="3" onclick="selectDPYear(3)">FY+3</button>
+<button class="btn year-sel" data-yr="4" onclick="selectDPYear(4)">FY+4</button>
+<button class="btn year-sel active" data-yr="5" onclick="selectDPYear(5)">FY+5</button>
+</span>
+</h2>
+<div class="dupont-grid">
+<div class="dupont-card npm">
+<div class="lab">① 純利益率</div>
+<div class="val" id="dp-npm">—</div>
+<div class="sub">FY実績 → 変化 <span id="dp-npm-d">—</span></div>
+</div>
+<div class="dupont-card tat">
+<div class="lab">② 総資産回転率</div>
+<div class="val" id="dp-tat">—</div>
+<div class="sub">FY実績 → 変化 <span id="dp-tat-d">—</span></div>
+</div>
+<div class="dupont-card lev">
+<div class="lab">③ 財務レバレッジ</div>
+<div class="val" id="dp-lev">—</div>
+<div class="sub">FY実績 → 変化 <span id="dp-lev-d">—</span></div>
+</div>
+</div>
+<div class="row r-2">
+<div class="kpi" style="border-left-color:#1F3864;background:#1F3864;color:#fff">
+<div class="v" id="dp-roe" style="color:#fff;font-size:26px">—</div>
+<div class="l" style="color:#D6E4F0"><span id="dp-roe-year-label">FY+5</span> ROE</div>
+</div>
+<div class="kpi" id="dp-roed-card" style="border-left-color:#548235">
+<div class="v" id="dp-roed">—</div>
+<div class="l">vs FY実績 ROE 変化</div>
+</div>
+</div>
+<div class="note">寄与度（FY実績→<span id="dp-ctr-yr">FY+5</span>）：純利益率変化 <span id="ctr-npm" class="delta-pos">—</span> ／ 総資産回転率変化 <span id="ctr-tat" class="delta-pos">—</span> ／ 財務レバレッジ変化 <span id="ctr-lev" class="delta-pos">—</span></div>
+<div class="contrib-bar" id="contrib-bar"></div>
+</div>
+
+<div class="row r-2">
+<div class="card">
+<h2>ROEとデュポン3要素の年次推移</h2>
+<div class="cc cc-tall"><canvas id="c-roe"></canvas></div>
+</div>
+<div class="card">
+<h2>BS構成（資産側）の年次推移 <span class="unit">百万円</span></h2>
+<div class="cc cc-tall"><canvas id="c-bs"></canvas></div>
+</div>
+</div>
+
+<div class="row r-2">
+<div class="card">
+<h2>総資産回転率 vs 財務レバレッジ（トレードオフ可視化）</h2>
+<div class="legend">点が右上に行くほどROE↑。資産圧縮→回転率↑だがレバレッジ↓ になりやすい</div>
+<div class="cc"><canvas id="c-trade"></canvas></div>
+</div>
+<div class="card">
+<h2>現金及び預金の推移 <span class="unit">百万円・現金枯渇監視</span></h2>
+<div class="legend">ゼロを下回ると実装不能。自己株取得・配当・有利子負債返済・在庫拡大を同時に行うと枯渇しやすい</div>
+<div class="cc"><canvas id="c-cash"></canvas></div>
+</div>
+</div>
+
+<div class="row r-2">
+<div class="card">
+<h2>BSロールフォワード <span class="unit">百万円</span></h2>
+<div style="overflow-x:auto"><table id="bs-tbl"></table></div>
+</div>
+<div class="card">
+<h2>シミュレーション結果（指標）</h2>
+<div style="overflow-x:auto"><table id="res-tbl"></table></div>
+</div>
+</div>
+
+<div class="card">
+<h2>モデルの解説</h2>
+<div class="note" style="font-size:12px;line-height:1.7">
+<b>デュポン分解：</b>ROE = (純利益/売上高) × (売上高/総資産) × (総資産/自己資本) = 純利益率 × 総資産回転率 × 財務レバレッジ<br>
+<b>BS連立モデル：</b>総資産 = 自己資本 + 有利子負債 + その他負債（FY実績水準で固定）。資産側は売掛金/商品/販売用不動産/固定資産を入力、その他流動資産はFY実績水準で固定、現金及び預金はBS整合性のプラグ変数。<br>
+<b>自己資本ロールフォワード：</b>前期末自己資本 + 純利益 − 配当総額 − 自己株取得額。配当性向は明示変数化。<br>
+<b>重要なトレードオフ：</b>総資産回転率を上げるために有利子負債返済で総資産を減らすと、自己資本対総資産比率が上がるため財務レバレッジは下がり、ROE改善効果が相殺される。これを俯瞰的に可視化することが本シミュレーターの目的。<br>
+<b>マイプリセット：</b>「＋ 現在の入力を保存」でブラウザ内に保存（localStorage）。後日同じブラウザで開いた際に再利用可能。<br>
+<b>制限事項：</b>その他流動資産・その他負債はFY実績水準で固定。利息費用・税金費用は明示モデル化していない（純利益に反映済みと仮定）。
+</div>
+</div>
+
+</div>
+
+<script>
+// 全て0で初期化（ユーザーが入力するまで）
+const BASE={
+  revenue:0,net_income:0,depreciation:0,
+  total_assets:0,equity:0,interest_debt:0,
+  other_liab:0,
+  cash:0,receivables:0,merchandise:0,real_estate:0,
+  other_current:0,fixed_assets:0,
+  dividend:0,buyback:0
+};
+
+// 全て0で初期化された5年分の入力
+function blankInputs(){
+  const k=()=>[0,0,0,0,0];
+  return {
+    revenue:k(),net_income:k(),interest_debt:k(),
+    receivables:k(),merchandise:k(),real_estate:k(),
+    fixed_assets:k(),buyback:k(),dividend:k(),
+    depreciation:k()
+  };
+}
+
+const YEARS=['FY実績','FY+1','FY+2','FY+3','FY+4','FY+5'];
+const INPUT_DEFS=[
+  {key:'revenue',label:'売上高'},
+  {key:'net_income',label:'純利益'},
+  {key:'interest_debt',label:'有利子負債'},
+  {key:'receivables',label:'売掛金'},
+  {key:'merchandise',label:'商品(在庫)'},
+  {key:'real_estate',label:'販売用不動産(在庫)'},
+  {key:'fixed_assets',label:'固定資産'},
+  {key:'buyback',label:'自己株取得額'},
+  {key:'dividend',label:'配当総額'}
+];
+const BASE_INPUT_DEFS=[
+  {key:'equity',label:'自己資本(FY実績)'},
+  {key:'other_liab',label:'その他負債(固定)'},
+  {key:'other_current',label:'その他流動資産(固定)'}
+];
+
+let inputs=blankInputs();
+let selectedDPYear=5;
+const STORAGE_KEY='roe_dupont_template_presets_v1';
+
+function fmt(v){if(v==null||isNaN(v)||!isFinite(v))return'—';return Math.round(v).toLocaleString()}
+function fp(v){if(v==null||isNaN(v)||!isFinite(v))return'—';return(v*100).toFixed(2)+'%'}
+function fr(v){if(v==null||isNaN(v)||!isFinite(v))return'—';return v.toFixed(3)}
+function fpd(v){if(v==null||isNaN(v)||!isFinite(v))return'—';let s=v>=0?'+':'';return s+(v*100).toFixed(2)+'pt'}
+function frd(v){if(v==null||isNaN(v)||!isFinite(v))return'—';let s=v>=0?'+':'';return s+v.toFixed(3)}
+function dv(a,b){if(b==0||b==null||isNaN(b))return NaN;return a/b}
+
+function calc(){
+  let eq=BASE.equity;
+  let res=[];
+  res.push({
+    year:'FY実績',
+    revenue:BASE.revenue,net_income:BASE.net_income,
+    interest_debt:BASE.interest_debt,merchandise:BASE.merchandise,
+    real_estate:BASE.real_estate,fixed_assets:BASE.fixed_assets,
+    buyback:BASE.buyback,dividend:BASE.dividend,
+    equity:BASE.equity,total_assets:BASE.total_assets||(BASE.equity+BASE.interest_debt+BASE.other_liab),
+    receivables:BASE.receivables,other_current:BASE.other_current,
+    cash:BASE.cash,depreciation:BASE.depreciation,
+    npm:dv(BASE.net_income,BASE.revenue),
+    tat:dv(BASE.revenue,BASE.total_assets||(BASE.equity+BASE.interest_debt+BASE.other_liab)),
+    lev:dv(BASE.total_assets||(BASE.equity+BASE.interest_debt+BASE.other_liab),BASE.equity),
+    roe:dv(BASE.net_income,BASE.equity),
+    warn:false
+  });
+  for(let j=0;j<5;j++){
+    const ni=inputs.net_income[j],rev=inputs.revenue[j];
+    const debt=inputs.interest_debt[j],bb=inputs.buyback[j],div=inputs.dividend[j];
+    const merch=inputs.merchandise[j],re=inputs.real_estate[j],fa=inputs.fixed_assets[j];
+    const rec=inputs.receivables[j];
+    const dep=inputs.depreciation[j];
+    eq=eq+ni-div-bb;
+    const ta=eq+debt+BASE.other_liab;
+    const cash=ta-(rec+merch+re+BASE.other_current+fa);
+    res.push({
+      year:'FY+'+(j+1),
+      revenue:rev,net_income:ni,interest_debt:debt,
+      merchandise:merch,real_estate:re,fixed_assets:fa,
+      buyback:bb,dividend:div,
+      equity:eq,total_assets:ta,receivables:rec,
+      other_current:BASE.other_current,cash:cash,
+      depreciation:dep,
+      npm:dv(ni,rev),tat:dv(rev,ta),lev:dv(ta,eq),roe:dv(ni,eq),
+      warn:cash<0&&ta>0
+    });
+  }
+  return res;
+}
+
+function buildInputTable(){
+  let h='<thead><tr><th class="lb" style="text-align:left;background:#1F3864">項目（百万円）</th>';
+  YEARS.forEach((y,i)=>h+=`<th${i==0?' class="sub"':''}>${y}</th>`);
+  h+='</tr></thead><tbody>';
+  // メイン入力行
+  INPUT_DEFS.forEach(def=>{
+    h+=`<tr><td class="lb">${def.label}</td>`;
+    h+=`<td><input type="number" step="1" class="cell-in base" data-key="${def.key}" data-base="1" value="${BASE[def.key]||''}" placeholder="0"></td>`;
+    for(let j=0;j<5;j++){
+      h+=`<td><input type="number" step="1" class="cell-in" data-key="${def.key}" data-idx="${j}" value="${inputs[def.key][j]||''}" placeholder="0"></td>`;
+    }
+    h+='</tr>';
+  });
+  // 減価償却費（参考）
+  h+=`<tr><td class="lb" style="color:#666;font-style:italic">減価償却費(参考)</td>`;
+  h+=`<td><input type="number" step="1" class="cell-in base" data-key="depreciation" data-base="1" value="${BASE.depreciation||''}" placeholder="0"></td>`;
+  for(let j=0;j<5;j++){
+    h+=`<td><input type="number" step="1" class="cell-in" data-key="depreciation" data-idx="${j}" value="${inputs.depreciation[j]||''}" placeholder="0"></td>`;
+  }
+  h+='</tr>';
+  // モデル前提行（FY実績のみ）
+  h+=`<tr><td colspan="${YEARS.length+1}" style="background:#1F3864;color:#fff;font-weight:600;padding:5px 8px;text-align:left">■ モデル前提（FY実績水準で固定）</td></tr>`;
+  BASE_INPUT_DEFS.forEach(def=>{
+    h+=`<tr><td class="lb">${def.label}</td>`;
+    h+=`<td><input type="number" step="1" class="cell-in base" data-key="${def.key}" data-base="1" value="${BASE[def.key]||''}" placeholder="0"></td>`;
+    h+=`<td colspan="5" style="background:#f0f0f0;color:#999;font-style:italic;text-align:center">← FY実績値で固定</td>`;
+    h+='</tr>';
+  });
+  h+='</tbody>';
+  document.getElementById('inp-tbl').innerHTML=h;
+  document.querySelectorAll('input.cell-in').forEach(inp=>{
+    inp.addEventListener('input',e=>{
+      const k=e.target.dataset.key;
+      const v=parseFloat(e.target.value)||0;
+      if(e.target.dataset.base){
+        BASE[k]=v;
+      }else{
+        const idx=+e.target.dataset.idx;
+        inputs[k][idx]=v;
+      }
+      render();
+    });
+  });
+}
+
+function resetAll(){
+  if(!confirm('すべての入力値をクリアしますか？')) return;
+  Object.keys(BASE).forEach(k=>BASE[k]=0);
+  inputs=blankInputs();
+  buildInputTable();
+  render();
+}
+
+function getCustomPresets(){
+  try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}')}catch(e){return {}}
+}
+function setCustomPresets(p){
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(p))}catch(e){alert('保存できませんでした: '+e.message)}
+}
+function saveCurrentPreset(){
+  const name=prompt('プリセット名を入力してください（例: 強気シナリオ, 保守シナリオ）','プリセット'+new Date().toLocaleDateString());
+  if(!name||!name.trim())return;
+  const presets=getCustomPresets();
+  if(presets[name]&&!confirm(`「${name}」は既に存在します。上書きしますか？`))return;
+  presets[name]={base:JSON.parse(JSON.stringify(BASE)),inputs:JSON.parse(JSON.stringify(inputs))};
+  setCustomPresets(presets);
+  renderCustomPresets();
+}
+function loadCustomPreset(name){
+  const presets=getCustomPresets();
+  if(presets[name]){
+    const p=presets[name];
+    if(p.base)Object.assign(BASE,p.base);
+    if(p.inputs)inputs=JSON.parse(JSON.stringify(p.inputs));
+    buildInputTable();
+    render();
+  }
+}
+function deleteCustomPreset(name,ev){
+  ev.stopPropagation();
+  if(!confirm(`プリセット「${name}」を削除しますか？`))return;
+  const presets=getCustomPresets();
+  delete presets[name];
+  setCustomPresets(presets);
+  renderCustomPresets();
+}
+function renderCustomPresets(){
+  const presets=getCustomPresets();
+  const cont=document.getElementById('custom-presets');
+  const names=Object.keys(presets);
+  if(names.length===0){
+    cont.innerHTML='<span style="font-size:11px;color:#999;padding-top:6px">（保存済みプリセットなし）</span>';
+    return;
+  }
+  cont.innerHTML=names.map(n=>
+    `<button class="btn custom" onclick="loadCustomPreset('${n.replace(/'/g,"\\'")}')">📌 ${n}<span class="del" onclick="deleteCustomPreset('${n.replace(/'/g,"\\'")}',event)" title="削除">×</span></button>`
+  ).join('');
+}
+
+function selectDPYear(yrIdx){
+  selectedDPYear=yrIdx;
+  document.querySelectorAll('#dp-year-tabs .btn.year-sel').forEach(b=>{
+    b.classList.toggle('active',+b.dataset.yr===yrIdx);
+  });
+  render();
+}
+
+function buildBSTable(res){
+  const items=[
+    {l:'■ 負債・純資産',hdr:true},
+    {l:'自己資本',f:r=>r.equity,bold:true},
+    {l:'有利子負債',f:r=>r.interest_debt},
+    {l:'その他負債(固定)',f:r=>BASE.other_liab},
+    {l:'総資産',f:r=>r.total_assets,bold:true},
+    {l:'■ 資産',hdr:true},
+    {l:'  ─ 現金及び預金',f:r=>r.cash,warnable:true},
+    {l:'  ─ 売掛金',f:r=>r.receivables},
+    {l:'  ─ 商品(在庫)',f:r=>r.merchandise},
+    {l:'  ─ 販売用不動産',f:r=>r.real_estate},
+    {l:'  ─ その他流動資産(固定)',f:r=>BASE.other_current},
+    {l:'  ─ 固定資産',f:r=>r.fixed_assets}
+  ];
+  let h='<thead><tr><th class="lb" style="text-align:left;background:#1F3864">項目（百万円）</th>';
+  res.forEach((r,i)=>h+=`<th${i==0?' class="sub"':''}>${r.year}</th>`);
+  h+='</tr></thead><tbody>';
+  items.forEach(it=>{
+    if(it.hdr){
+      h+=`<tr><td colspan="${res.length+1}" style="background:#1F3864;color:#fff;font-weight:600;padding:5px 8px;text-align:left">${it.l}</td></tr>`;
+      return;
+    }
+    h+=`<tr><td class="lb"${it.bold?' style="background:#D6E4F0"':''}>${it.l}</td>`;
+    res.forEach((r,i)=>{
+      const v=it.f(r);
+      let style='';
+      if(it.warnable&&v<0)style='style="background:#FCE4D6;color:#C00000;font-weight:700"';
+      h+=`<td ${style}${it.bold?' style="font-weight:700"':''}>${fmt(v)}</td>`;
+    });
+    h+='</tr>';
+  });
+  h+='</tbody>';
+  document.getElementById('bs-tbl').innerHTML=h;
+}
+
+function buildResTable(res){
+  const items=[
+    {l:'ROE',f:r=>r.roe,fm:'p',bold:true},
+    {l:'  ① 純利益率',f:r=>r.npm,fm:'p'},
+    {l:'  ② 総資産回転率',f:r=>r.tat,fm:'r'},
+    {l:'  ③ 財務レバレッジ',f:r=>r.lev,fm:'r'},
+    {l:'自己資本比率',f:r=>dv(r.equity,r.total_assets),fm:'p'},
+    {l:'D/Eレシオ',f:r=>dv(r.interest_debt,r.equity),fm:'r'},
+    {l:'配当総額',f:r=>r.dividend,fm:'i'},
+    {l:'自己株取得',f:r=>r.buyback,fm:'i'},
+    {l:'株主還元合計',f:r=>r.dividend+r.buyback,fm:'i'},
+    {l:'配当性向',f:r=>dv(r.dividend,r.net_income),fm:'p'},
+    {l:'内部留保(NI−配当−自己株)',f:r=>r.net_income-r.dividend-r.buyback,fm:'i'},
+    {l:'減価償却費(参考)',f:r=>r.depreciation,fm:'i'},
+    {l:'EBITDA(NI+減価)',f:r=>r.net_income+r.depreciation,fm:'i'}
+  ];
+  let h='<thead><tr><th class="lb" style="text-align:left;background:#1F3864">指標</th>';
+  res.forEach((r,i)=>h+=`<th${i==0?' class="sub"':''}>${r.year}</th>`);
+  h+='</tr></thead><tbody>';
+  items.forEach(it=>{
+    h+=`<tr><td class="lb"${it.bold?' style="background:#D6E4F0"':''}>${it.l}</td>`;
+    res.forEach((r,i)=>{
+      const v=it.f(r);
+      let disp;
+      if(it.fm=='p')disp=fp(v);
+      else if(it.fm=='r')disp=fr(v);
+      else disp=fmt(v);
+      h+=`<td${it.bold?' style="font-weight:700"':''}>${disp}</td>`;
+    });
+    h+='</tr>';
+  });
+  h+='</tbody>';
+  document.getElementById('res-tbl').innerHTML=h;
+}
+
+let CH={};
+function mc(id,cfg){if(CH[id])CH[id].destroy();CH[id]=new Chart(document.getElementById(id),cfg)}
+
+function renderCharts(res){
+  const labels=res.map(r=>r.year);
+  mc('c-roe',{
+    type:'line',
+    data:{
+      labels:labels,
+      datasets:[
+        {label:'ROE',data:res.map(r=>(r.roe||0)*100),borderColor:'#1F3864',backgroundColor:'rgba(31,56,100,0.1)',fill:true,tension:.25,yAxisID:'y'},
+        {label:'純利益率',data:res.map(r=>(r.npm||0)*100),borderColor:'#2E5090',tension:.25,yAxisID:'y'},
+        {label:'総資産回転率',data:res.map(r=>r.tat||0),borderColor:'#548235',tension:.25,yAxisID:'y2'},
+        {label:'財務レバレッジ',data:res.map(r=>r.lev||0),borderColor:'#BF8F00',tension:.25,yAxisID:'y2'}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'bottom',labels:{font:{size:11}}}},
+      scales:{
+        y:{position:'left',title:{display:true,text:'%（ROE/純利益率）',font:{size:10}},ticks:{callback:v=>v+'%'}},
+        y2:{position:'right',title:{display:true,text:'倍（回転率/レバレッジ）',font:{size:10}},grid:{drawOnChartArea:false}}
+      }
+    }
+  });
+
+  mc('c-bs',{
+    type:'bar',
+    data:{
+      labels:labels,
+      datasets:[
+        {label:'現金及び預金',data:res.map(r=>Math.max(r.cash,0)),backgroundColor:'#41A9C9',stack:'a'},
+        {label:'⚠ 不足分(現金枯渇)',data:res.map(r=>r.cash<0?Math.abs(r.cash):0),backgroundColor:'#C00000',stack:'a'},
+        {label:'売掛金',data:res.map(r=>r.receivables),backgroundColor:'#BF8F00',stack:'a'},
+        {label:'商品(在庫)',data:res.map(r=>r.merchandise),backgroundColor:'#2E5090',stack:'a'},
+        {label:'販売用不動産',data:res.map(r=>r.real_estate),backgroundColor:'#7030A0',stack:'a'},
+        {label:'その他流動資産',data:res.map(r=>BASE.other_current),backgroundColor:'#A6A6A6',stack:'a'},
+        {label:'固定資産',data:res.map(r=>r.fixed_assets),backgroundColor:'#548235',stack:'a'}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'bottom',labels:{font:{size:10}}}},
+      scales:{x:{stacked:true},y:{stacked:true,title:{display:true,text:'百万円',font:{size:10}},ticks:{callback:v=>v.toLocaleString()}}}
+    }
+  });
+
+  mc('c-trade',{
+    type:'scatter',
+    data:{
+      datasets:res.map((r,i)=>({
+        label:r.year,
+        data:[{x:r.tat||0,y:r.lev||0,roe:r.roe||0}],
+        backgroundColor:i==0?'#888':['#1F3864','#2E5090','#548235','#BF8F00','#C00000'][i-1]||'#1F3864',
+        pointRadius:5+(r.roe||0)*100,
+        pointHoverRadius:8+(r.roe||0)*100
+      }))
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{position:'bottom',labels:{font:{size:10}}},
+        tooltip:{callbacks:{label:c=>`${c.dataset.label}: 回転率=${c.parsed.x.toFixed(3)}, レバレッジ=${c.parsed.y.toFixed(3)}, ROE=${(c.raw.roe*100).toFixed(2)}%`}}
+      },
+      scales:{
+        x:{title:{display:true,text:'総資産回転率(回)',font:{size:10}}},
+        y:{title:{display:true,text:'財務レバレッジ(倍)',font:{size:10}}}
+      }
+    }
+  });
+
+  mc('c-cash',{
+    type:'bar',
+    data:{
+      labels:labels,
+      datasets:[{
+        label:'現金及び預金(百万円)',
+        data:res.map(r=>r.cash),
+        backgroundColor:res.map(r=>r.cash<0?'#C00000':'#41A9C9')
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{y:{title:{display:true,text:'百万円',font:{size:10}},ticks:{callback:v=>v.toLocaleString()}}}
+    }
+  });
+}
+
+function render(){
+  const res=calc();
+  const fy25=res[0];
+  const target=res[selectedDPYear];
+  const yLabel='FY+'+selectedDPYear;
+
+  document.getElementById('kp-roe25').textContent=fp(fy25.roe);
+  document.getElementById('kp-npm25').textContent=fp(fy25.npm);
+  document.getElementById('kp-tat25').textContent=fr(fy25.tat);
+  document.getElementById('kp-lev25').textContent=fr(fy25.lev);
+
+  document.getElementById('dp-year-label').textContent=yLabel;
+  document.getElementById('dp-roe-year-label').textContent=yLabel;
+  document.getElementById('dp-ctr-yr').textContent=yLabel;
+  document.getElementById('dp-npm').textContent=fp(target.npm);
+  document.getElementById('dp-tat').textContent=fr(target.tat);
+  document.getElementById('dp-lev').textContent=fr(target.lev);
+  document.getElementById('dp-roe').textContent=fp(target.roe);
+  const dnpm=target.npm-fy25.npm,dtat=target.tat-fy25.tat,dlev=target.lev-fy25.lev;
+  document.getElementById('dp-npm-d').textContent=fpd(dnpm);
+  document.getElementById('dp-tat-d').textContent=frd(dtat);
+  document.getElementById('dp-lev-d').textContent=frd(dlev);
+  document.getElementById('dp-npm-d').className=dnpm>=0?'delta-pos':'delta-neg';
+  document.getElementById('dp-tat-d').className=dtat>=0?'delta-pos':'delta-neg';
+  document.getElementById('dp-lev-d').className=dlev>=0?'delta-pos':'delta-neg';
+  const droe=target.roe-fy25.roe;
+  document.getElementById('dp-roed').textContent=fpd(droe);
+  document.getElementById('dp-roed-card').style.borderLeftColor=droe>=0?'#548235':'#C00000';
+  document.getElementById('dp-roed').style.color=droe>=0?'#548235':'#C00000';
+
+  const cNpm=(target.npm-fy25.npm)*fy25.tat*fy25.lev;
+  const cTat=target.npm*(target.tat-fy25.tat)*fy25.lev;
+  const cLev=target.npm*target.tat*(target.lev-fy25.lev);
+  document.getElementById('ctr-npm').textContent=fpd(cNpm);
+  document.getElementById('ctr-npm').className=isNaN(cNpm)?'':(cNpm>=0?'delta-pos':'delta-neg');
+  document.getElementById('ctr-tat').textContent=fpd(cTat);
+  document.getElementById('ctr-tat').className=isNaN(cTat)?'':(cTat>=0?'delta-pos':'delta-neg');
+  document.getElementById('ctr-lev').textContent=fpd(cLev);
+  document.getElementById('ctr-lev').className=isNaN(cLev)?'':(cLev>=0?'delta-pos':'delta-neg');
+
+  const tot=Math.abs(cNpm||0)+Math.abs(cTat||0)+Math.abs(cLev||0);
+  const cb=document.getElementById('contrib-bar');
+  if(tot>0&&!isNaN(tot)){
+    const pNpm=Math.abs(cNpm)/tot*100,pTat=Math.abs(cTat)/tot*100,pLev=Math.abs(cLev)/tot*100;
+    cb.innerHTML=
+      `<div style="background:${cNpm>=0?'#2E5090':'#C00000'};width:${pNpm}%">${pNpm>10?'純利益率 '+fpd(cNpm):''}</div>`+
+      `<div style="background:${cTat>=0?'#548235':'#C00000'};width:${pTat}%">${pTat>10?'回転率 '+fpd(cTat):''}</div>`+
+      `<div style="background:${cLev>=0?'#BF8F00':'#C00000'};width:${pLev}%">${pLev>10?'レバレッジ '+fpd(cLev):''}</div>`;
+  }else cb.innerHTML='';
+
+  const warns=res.filter((r,i)=>i>0&&r.warn);
+  const wb=document.getElementById('warn-bar');
+  if(warns.length){
+    wb.classList.add('show');
+    wb.textContent='⚠ '+warns.length+'年度で現金及び預金がマイナス: '+warns.map(r=>r.year+'('+fmt(r.cash)+'百万円)').join('、 ')+'。BS整合性が取れていません — 自己株取得・配当・有利子負債返済・在庫拡大の組み合わせを見直してください。';
+  }else{
+    wb.classList.remove('show');
+  }
+
+  buildBSTable(res);
+  buildResTable(res);
+  renderCharts(res);
+}
+
+window.addEventListener('load',()=>{
+  buildInputTable();
+  renderCustomPresets();
+  render();
+});
+</script>
+</body>
+</html>
